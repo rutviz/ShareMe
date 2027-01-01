@@ -107,6 +107,7 @@ function startReceiver() {
     const url = value && normalizeUrl(value.url);
     if (!url) return; // never render anything that is not a plain web link
     document.getElementById("no-links").hidden = true;
+    document.getElementById("receiver").classList.add("has-links");
     const li = document.createElement("li");
     const domain = new URL(url).hostname.replace(/^www\./, "");
     const avatar = document.createElement("span");
@@ -131,14 +132,21 @@ function startReceiver() {
       // One-time by default: opening a link erases it from the session.
       transport.removeLink(key);
       li.remove();
+      syncLinkState();
     });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "btn outline red-text mono";
     remove.textContent = "DELETE";
-    remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); });
+    remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); syncLinkState(); });
     li.append(avatar, label, open, remove);
     document.getElementById("links").prepend(li);
+  }
+
+  function syncLinkState() {
+    const has = document.getElementById("links").children.length > 0;
+    document.getElementById("receiver").classList.toggle("has-links", has);
+    document.getElementById("no-links").hidden = has;
   }
 
   async function newSession() {
@@ -152,6 +160,7 @@ function startReceiver() {
     document.getElementById("presence-dot").classList.remove("live");
     document.getElementById("links").replaceChildren();
     document.getElementById("no-links").hidden = false;
+    document.getElementById("receiver").classList.remove("has-links", "connected");
     const senderUrl = location.origin + location.pathname + "?s=" + sessionId;
     const qrBox = document.getElementById("qr");
     qrBox.replaceChildren();
@@ -165,6 +174,7 @@ function startReceiver() {
       if (count > 0) {
         document.getElementById("presence").textContent = "PHONE CONNECTED";
         document.getElementById("presence-dot").classList.add("live");
+        document.getElementById("receiver").classList.add("connected");
       }
     });
     transport.onLink(renderLink);

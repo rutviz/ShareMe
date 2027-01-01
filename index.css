@@ -178,3 +178,77 @@ input::placeholder { color: #A39C8E; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- one screen, no scroll (receiver) ---------- */
+html, body { height: 100%; }
+body { overflow: hidden; }
+.wrap { height: 100dvh; padding: clamp(14px, 2.5vh, 32px) clamp(20px, 4vw, 64px); }
+#receiver { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+#receiver .topbar { padding-bottom: 12px; flex: 0 0 auto; }
+#receiver .stage {
+  flex: 1 1 auto; min-height: 0; align-items: center;
+  padding: clamp(12px, 2.5vh, 36px) 0 4px;
+  transition: flex-grow 0.45s ease;
+}
+#receiver h1 { font-size: clamp(3rem, 13vh, 8.5rem); transition: font-size 0.45s ease; }
+#receiver .claim { margin-top: 16px; padding-top: 9px; }
+#receiver .steps { margin-top: clamp(16px, 3.5vh, 40px); padding-top: 18px; }
+#receiver .route { margin-top: clamp(10px, 2.5vh, 32px); }
+#receiver .route-line { height: clamp(56px, 11vh, 110px); }
+#receiver .device svg { height: clamp(52px, 9vh, 84px); }
+#receiver .qr-frame { padding: clamp(12px, 2.5vh, 30px); transition: padding 0.45s ease; }
+#qr img, #qr canvas {
+  width: min(360px, 40vh, 72vw); transition: width 0.45s ease;
+}
+#receiver .qr-caption { margin-top: clamp(12px, 2.5vh, 28px); }
+#receiver .section-title { margin-top: clamp(10px, 2vh, 28px); padding-top: 14px; flex: 0 0 auto; }
+#receiver .empty { margin-top: 10px; flex: 0 0 auto; }
+#receiver .statusbar { margin-top: clamp(10px, 2vh, 28px); padding-top: 14px; flex: 0 0 auto; }
+#receiver .links {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-top: 12px;
+  scrollbar-width: thin;
+}
+
+/* Phone connected: explanation steps back, QR stays scannable */
+#receiver.connected .route { display: none; }
+#receiver.connected h1 { font-size: clamp(2.6rem, 9vh, 6rem); }
+
+/* Link received: the link is the main thing.
+   Explanation and QR minimize to a corner; links take the screen. */
+#receiver.has-links .stage { flex: 0 0 auto; padding: 10px 0 0; }
+#receiver.has-links h1 { font-size: clamp(1.9rem, 5.5vh, 3.4rem); }
+#receiver.has-links h1 br { display: none; }
+#receiver.has-links .claim,
+#receiver.has-links .steps,
+#receiver.has-links .route,
+#receiver.has-links .qr-caption { display: none; }
+#receiver.has-links .qr-col { border-left: 0; padding-left: 0; }
+#receiver.has-links .qr-frame { padding: 8px; }
+#receiver.has-links .corner { width: 16px; height: 16px; }
+#receiver.has-links .corner.tl { top: -7px; left: -7px; border-top-width: 4px; border-left-width: 4px; }
+#receiver.has-links .corner.tr { top: -7px; right: -7px; border-top-width: 4px; border-right-width: 4px; }
+#receiver.has-links .corner.bl { bottom: -7px; left: -7px; border-bottom-width: 4px; border-left-width: 4px; }
+#receiver.has-links .corner.br { bottom: -7px; right: -7px; border-bottom-width: 4px; border-right-width: 4px; }
+#receiver.has-links #qr img,
+#receiver.has-links #qr canvas { width: clamp(84px, 14vh, 128px); }
+#receiver.has-links .links { flex: 1 1 auto; align-content: start; }
+#receiver.has-links .links li { padding: clamp(18px, 3.5vh, 36px) clamp(20px, 3vw, 40px); }
+#receiver.has-links .avatar { width: 72px; height: 72px; flex-basis: 72px; font-size: 2rem; }
+#receiver.has-links .links .domain { font-size: clamp(1.8rem, 5vh, 3rem); }
+#receiver.has-links .links .full { font-size: 1.05rem; }
+#receiver.has-links a.open { padding: 20px 40px; font-size: 1.1rem; }
+
+/* Sender also fits one screen where it can */
+#sender { height: 100%; overflow-y: auto; scrollbar-width: thin; }
+.sender-headline { font-size: clamp(3.4rem, 15vw, 7rem); }
+
+@media (max-height: 720px) {
+  #receiver .route { display: none; }
+  #receiver .steps { margin-top: 14px; }
+}
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .wrap { height: auto; min-height: 100dvh; }
+  #receiver { height: auto; }
+  #receiver.has-links .stage { display: none; }
+}
