@@ -252,3 +252,15 @@ body { overflow: hidden; }
   #receiver { height: auto; }
   #receiver.has-links .stage { display: none; }
 }
+
+/* one-screen tightening: guarantee fit at TV/laptop heights */
+#receiver { overflow: hidden; }
+#receiver h1 { font-size: clamp(2.6rem, 10.5vh, 7.5rem); }
+#receiver .route { display: none; }
+#receiver .tile { width: 46px; height: 46px; flex-basis: 46px; }
+#receiver .tile svg { width: 26px; height: 26px; }
+#qr img, #qr canvas { width: min(320px, 34vh, 72vw); }
+#receiver.has-links #qr img,
+#receiver.has-links #qr canvas { width: clamp(84px, 14vh, 128px); }
+#receiver .section-title { display: inline-block; margin-right: 18px; }
+#receiver .empty { display: inline-block; }
