@@ -1,19 +1,221 @@
+"use strict";
+/*
+ * ShareMe v2 — QR-paired, per-screen link sharing.
+ *
+ * Receiver (TV / unknown laptop): open the page with no ?s= parameter.
+ *   It mints a fresh 128-bit session id, shows it as a QR code, and
+ *   listens only to that session. Nothing is listed publicly.
+ * Sender (phone): scanning the QR opens the same page with ?s=<session>.
+ *   Pasting a link writes it into that one session, so it appears only
+ *   on the screen that showed the QR.
+ *
+ * The session id is the key: unguessable, short-lived (10 minutes),
+ * erased when the session ends. Anyone who can see the QR while it is
+ * alive can send to that screen, so the receiver rotates/expires it.
+ */
 
-  // Initialize Firebase
-  var config = {
-    apiKey: "AIzaSyA1VW2IWIirEJZXkPXm_SyRSCOEWctTZOU",
-    authDomain: "linkshare-513e7.firebaseapp.com",
-    databaseURL: "https://linkshare-513e7.firebaseio.com",
-    projectId: "linkshare-513e7",
-    storageBucket: "linkshare-513e7.appspot.com",
-    messagingSenderId: "1032510796591"
+// Keep the existing Firebase project config from the current repo when
+// deploying (the apiKey already lives in index.js there). Until it is
+// filled in, the page runs in same-browser demo mode (BroadcastChannel),
+// which is enough to try the flow in two tabs.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA1VW2IWIirEJZXkPXm_SyRSCOEWctTZOU",
+  authDomain: "linkshare-513e7.firebaseapp.com",
+  databaseURL: "https://linkshare-513e7.firebaseio.com",
+  projectId: "linkshare-513e7",
+  storageBucket: "linkshare-513e7.appspot.com",
+  messagingSenderId: "1032510796591",
+};
+
+const SESSION_MS = 10 * 60 * 1000;
+const MAX_URL_LENGTH = 2048;
+
+function newSessionId() {
+  const bytes = new Uint8Array(16); // 128 bits
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function shortCode(sessionId) {
+  return sessionId.slice(0, 6).toUpperCase();
+}
+
+// Accept only http/https. Bare domains get https://. Everything else
+// (javascript:, data:, file:, …) is rejected, so a sent "link" can
+// never execute script on the receiving screen.
+function normalizeUrl(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > MAX_URL_LENGTH) return null;
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : "https://" + text;
+  let url;
+  try { url = new URL(candidate); } catch { return null; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (!url.hostname.includes(".")) return null;
+  return url.href;
+}
+
+/* ---------- transport: Firebase, or same-browser demo ---------- */
+function makeTransport(sessionId) {
+  const configured = !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
+  if (configured && typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const ref = firebase.database().ref("sessions/" + sessionId);
+    return {
+      setMeta: (meta) => ref.child("meta").set(meta),
+      getMeta: () => ref.child("meta").once("value").then((s) => s.val()),
+      announceSender: (id) => ref.child("presence/" + id).set(Date.now()),
+      onPresence: (cb) => ref.child("presence").on("value", (s) => cb(s.numChildren())),
+      sendLink: (url) => ref.child("links").push({ url, createdAt: Date.now() }),
+      onLink: (cb) => ref.child("links").on("child_added", (s) => cb(s.key, s.val())),
+      removeLink: (key) => ref.child("links/" + key).remove(),
+      erase: () => ref.remove(),
+    };
+  }
+  // Demo mode: two tabs of the same browser.
+  const channel = new BroadcastChannel("shareme-" + sessionId);
+  const storeKey = "shareme-demo-" + sessionId;
+  const read = () => JSON.parse(localStorage.getItem(storeKey) || "{}");
+  const write = (data) => localStorage.setItem(storeKey, JSON.stringify(data));
+  return {
+    setMeta: async (meta) => { const d = read(); d.meta = meta; write(d); },
+    getMeta: async () => read().meta || null,
+    announceSender: async () => channel.postMessage({ type: "presence" }),
+    onPresence: (cb) => channel.addEventListener("message", (e) => {
+      if (e.data.type === "presence") cb(1);
+    }),
+    sendLink: async (url) => {
+      const key = newSessionId().slice(0, 12);
+      const d = read(); d.links = d.links || {};
+      d.links[key] = { url, createdAt: Date.now() }; write(d);
+      channel.postMessage({ type: "link", key, value: d.links[key] });
+    },
+    onLink: (cb) => channel.addEventListener("message", (e) => {
+      if (e.data.type === "link") cb(e.data.key, e.data.value);
+    }),
+    removeLink: async (key) => { const d = read(); if (d.links) delete d.links[key]; write(d); },
+    erase: async () => localStorage.removeItem(storeKey),
   };
-  firebase.initializeApp(config);
-  var database = firebase.database();
-  
+}
 
-  function writeUserData(userId, name) {
-  firebase.database().ref('users/' + userId).push({
-    username: name
+/* ---------- receiver (the screen) ---------- */
+function startReceiver() {
+  document.getElementById("receiver").hidden = false;
+  let sessionId, transport, expiresAt, timer;
+
+  function renderLink(key, value) {
+    const url = value && normalizeUrl(value.url);
+    if (!url) return; // never render anything that is not a plain web link
+    document.getElementById("no-links").hidden = true;
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.className = "url";
+    label.textContent = url; // textContent, never innerHTML: no script injection
+    const open = document.createElement("a");
+    open.className = "open";
+    open.href = url;
+    open.target = "_blank";
+    open.rel = "noopener noreferrer";
+    open.textContent = "Open";
+    open.addEventListener("click", () => {
+      // One-time by default: opening a link erases it from the session.
+      transport.removeLink(key);
+      li.remove();
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); });
+    li.append(label, open, remove);
+    document.getElementById("links").prepend(li);
+  }
+
+  async function newSession() {
+    if (transport) await transport.erase().catch(() => {});
+    sessionId = newSessionId();
+    transport = makeTransport(sessionId);
+    expiresAt = Date.now() + SESSION_MS;
+    await transport.setMeta({ createdAt: Date.now(), expiresAt });
+    document.getElementById("session-code").textContent = shortCode(sessionId);
+    document.getElementById("presence").textContent = "Waiting for a phone…";
+    document.getElementById("links").replaceChildren();
+    document.getElementById("no-links").hidden = false;
+    const senderUrl = location.origin + location.pathname + "?s=" + sessionId;
+    const qrBox = document.getElementById("qr");
+    qrBox.replaceChildren();
+    if (typeof QRCode !== "undefined") {
+      new QRCode(qrBox, { text: senderUrl, width: 260, height: 260,
+                          correctLevel: QRCode.CorrectLevel.M });
+    } else {
+      qrBox.textContent = senderUrl;
+    }
+    transport.onPresence((count) => {
+      if (count > 0) document.getElementById("presence").textContent = "Phone connected ✓";
+    });
+    transport.onLink(renderLink);
+    clearInterval(timer);
+    timer = setInterval(tick, 500);
+    tick();
+  }
+
+  function tick() {
+    const left = Math.max(0, expiresAt - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    document.getElementById("countdown").textContent =
+      m + ":" + String(s).padStart(2, "0");
+    if (left === 0) newSession(); // expired QR is useless; mint a fresh one
+  }
+
+  document.getElementById("new-session").addEventListener("click", newSession);
+  document.getElementById("end-session").addEventListener("click", async () => {
+    await transport.erase().catch(() => {});
+    newSession();
   });
+  window.addEventListener("beforeunload", () => { transport.erase().catch(() => {}); });
+  newSession();
+}
+
+/* ---------- sender (the phone) ---------- */
+async function startSender(sessionId) {
+  document.getElementById("sender").hidden = false;
+  document.getElementById("sender-session-code").textContent = shortCode(sessionId);
+  const transport = makeTransport(sessionId);
+  const status = document.getElementById("send-status");
+  const meta = await transport.getMeta().catch(() => null);
+  if (meta && meta.expiresAt < Date.now()) {
+    status.textContent = "This session has expired. Scan the fresh QR code on the screen.";
+    document.getElementById("send").disabled = true;
+    return;
+  }
+  transport.announceSender(newSessionId().slice(0, 12));
+  document.getElementById("send").addEventListener("click", async () => {
+    const input = document.getElementById("url");
+    const url = normalizeUrl(input.value);
+    if (!url) {
+      status.textContent = "That doesn't look like a web link. Paste a full link and try again.";
+      return;
+    }
+    status.textContent = "Sending…";
+    try {
+      await transport.sendLink(url);
+      input.value = "";
+      status.textContent = "Sent ✓ It should be on the screen now.";
+    } catch {
+      status.textContent = "Couldn't send. Check the session hasn't expired and try again.";
+    }
+  });
+}
+
+/* ---------- boot ---------- */
+if (typeof document !== "undefined") {
+  const sessionId = new URLSearchParams(location.search).get("s");
+  if (sessionId && /^[A-Za-z0-9_-]{16,64}$/.test(sessionId)) {
+    startSender(sessionId);
+  } else {
+    startReceiver();
+  }
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { normalizeUrl, shortCode };
 }

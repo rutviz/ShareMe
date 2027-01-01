@@ -1,80 +1,58 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-	<title>ShareMe</title>
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0-rc.2/css/materialize.min.css">
-    <link rel="stylesheet" type="text/css" href="index.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShareMe — send a link to this screen</title>
+<link rel="stylesheet" href="index.css">
 </head>
 <body>
- <nav>
-    <div class="nav-wrapper blue">
-      <a href="#" class="brand-logo">Shareme</a>
-      <ul id="nav-mobile" class="right hide-on-med-and-down">
-      </ul>
-    </div>
-  </nav>
+<main class="wrap">
+  <header>
+    <h1>ShareMe</h1>
+    <p class="tagline">Send a link from your phone to this screen. No typing, no account.</p>
+  </header>
 
-   <div class="row container ">
-    <div class="col s12" style="margin-top:5%;padding: 2%">
-      <div class="row">
-        <div class="input-field col s8">
-          <input placeholder="www.aaa.com" id="first_name"  class="link"  type="text" class="validate" >
-          <label for="first_name">Enter Link</label>
-        </div>
-        <div class="input-field col s2">
-        	<button class="waves-effect waves-light btn" id="sendit"><i class="material-icons right">send</i>Post</button>
+  <!-- Receiver mode: shown on the TV / unknown laptop (no ?s= in the URL) -->
+  <section id="receiver" hidden>
+    <div class="panel qr-panel">
+      <div id="qr" aria-label="QR code to open the sender page on your phone"></div>
+      <div>
+        <h2>Scan with your phone</h2>
+        <p>Paste a link on your phone and it will appear here, only on this screen.</p>
+        <p class="meta">Session <code id="session-code"></code> · expires in <span id="countdown">10:00</span></p>
+        <p class="meta" id="presence">Waiting for a phone…</p>
+        <div class="row">
+          <button id="new-session" type="button">New session</button>
+          <button id="end-session" type="button" class="danger">End &amp; erase</button>
         </div>
       </div>
-	</div>
-	</div>
+    </div>
+    <h2 class="links-heading">Links sent to this screen</h2>
+    <ul id="links" class="links"></ul>
+    <p id="no-links" class="meta">Nothing yet. Links disappear when the session ends.</p>
+  </section>
 
-	<div class="container">
-		<div class="row " id="names">
-					<!-- <h1>Names <button id="refresh"><i class="fa fa-refresh" style="font-size:24px"></i></button></h1> -->
-				</div>
-			</a>
-		</div>
-	</div>
-</div>
+  <!-- Sender mode: shown on the phone (URL has ?s=<session>) -->
+  <section id="sender" hidden>
+    <div class="panel">
+      <h2>Send a link to the screen</h2>
+      <p class="meta">Session <code id="sender-session-code"></code> — check it matches the code on the screen.</p>
+      <label for="url">Link</label>
+      <input id="url" type="url" inputmode="url" autocomplete="off"
+             placeholder="Paste a link, e.g. youtube.com/watch?v=…">
+      <button id="send" type="button" class="primary">Send to screen</button>
+      <p id="send-status" role="status"></p>
+      <p class="meta">Only this screen can see what you send. The session expires on its own.</p>
+    </div>
+  </section>
 
+  <p id="fatal" class="error" role="alert" hidden></p>
+</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0-rc.2/js/materialize.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/5.8.0/firebase.js"></script>
-<script type="text/javascript" src="index.js"></script>
-
-<script type="text/javascript">
-	var link = $(".link").val();
-	$("#sendit").click(function(){
-		var link = $(".link").val();
-		if(/['www.']*[A-za-z]['.']/.test(link))
-		{
-			$(".link").val("");
-			writeUserData(101,link);
-			read_data();
-		}	
-		else
-		{
-			 M.toast({html: 'Please enter the correct link'})
-		}
-	});
-	$("#sendit").click(function(){
-		read_data();
-	});
-	read_data();
-	function read_data() {
-		firebase.database().ref('users/101').on('value', function(snapshot) {
-			$("#names").html("");
-		    snapshot.forEach(function(childSnapshot) {
-		      var childData = childSnapshot.child('username').val();
-		      // alert(childData);
-				
-		      $("#names").prepend("<div class=\"col s1 blue-grey lighten-5 card1\" ><a href=\"http://"+childData+"\" target=\"_blank\">"+childData+"</a></div>");
-		    });
-		});
-	}
-</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="index.js"></script>
 </body>
 </html>
