@@ -3,51 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FAF7F0">
+<meta name="description" content="ShareMe — send a link from your phone to any screen by scanning a QR code. No app, no account, no cable.">
 <title>ShareMe — send a link to this screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="index.css">
 </head>
 <body>
 <main class="wrap">
-  <header>
-    <h1>ShareMe</h1>
-    <p class="tagline">Send a link from your phone to this screen. No typing, no account.</p>
-  </header>
 
-  <!-- Receiver mode: shown on the TV / unknown laptop (no ?s= in the URL) -->
+  <!-- Receiver: TV / unknown laptop (no ?s= in the URL) -->
   <section id="receiver" hidden>
-    <div class="panel qr-panel">
-      <div id="qr" aria-label="QR code to open the sender page on your phone"></div>
-      <div>
-        <h2>Scan with your phone</h2>
-        <p>Paste a link on your phone and it will appear here, only on this screen.</p>
-        <p class="meta">Session <code id="session-code"></code> · expires in <span id="countdown">10:00</span></p>
-        <p class="meta" id="presence">Waiting for a phone…</p>
-        <div class="row">
-          <button id="new-session" type="button">New session</button>
-          <button id="end-session" type="button" class="danger">End &amp; erase</button>
+    <header class="topbar">
+      <span class="wordmark">ShareMe<span class="square" aria-hidden="true"></span></span>
+      <span class="topbar-note mono">SHARE ANY LINK.<br>TO THIS SCREEN.</span>
+      <span class="session mono">SESSION <code id="session-code"></code> / <span id="countdown">10:00</span></span>
+    </header>
+    <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+
+    <div class="stage">
+      <div class="stage-copy">
+        <h1>SCAN.<br>PASTE.<br><span class="red">WATCH.</span></h1>
+        <p class="mono claim">NO APP — NO ACCOUNT — NO CABLE.</p>
+
+        <ol class="steps">
+          <li>
+            <span class="tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+                <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 12h18"/>
+              </svg>
+            </span>
+            <span class="step-text"><span class="mono num">01 —</span> SCAN THE CODE<br>WITH YOUR PHONE</span>
+          </li>
+          <li>
+            <span class="tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+                <rect x="6" y="4" width="12" height="17"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/>
+              </svg>
+            </span>
+            <span class="step-text"><span class="mono num">02 —</span> PASTE<br>ANY LINK</span>
+          </li>
+          <li>
+            <span class="tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>
+            </span>
+            <span class="step-text"><span class="mono num">03 —</span> IT APPEARS ON<br>THIS SCREEN ONLY</span>
+          </li>
+        </ol>
+
+        <div class="route" aria-hidden="true">
+          <span class="device">
+            <svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="34" height="66" rx="6"/>
+              <path d="M16 9h8M16 63h8"/>
+              <path d="M14 42a6 6 0 0 0 8.5.5l4-4a6 6 0 1 0-8.5-8.5l-2 2M26 30a6 6 0 0 0-8.5-.5l-4 4a6 6 0 1 0 8.5 8.5l2-2" stroke="#E03A1E"/>
+            </svg>
+            <span class="mono">PHONE</span>
+          </span>
+          <svg class="route-line" viewBox="0 0 420 120" fill="none" aria-hidden="true">
+            <path d="M6 104 C 130 10, 290 6, 398 44" stroke="#E03A1E" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="0.1 11"/>
+            <path d="M382 30l20 12-22 6z" fill="#E03A1E"/>
+          </svg>
         </div>
       </div>
+
+      <div class="qr-col">
+        <div class="qr-frame">
+          <span class="corner tl" aria-hidden="true"></span>
+          <span class="corner tr" aria-hidden="true"></span>
+          <span class="corner bl" aria-hidden="true"></span>
+          <span class="corner br" aria-hidden="true"></span>
+          <div id="qr" aria-label="QR code to open the sender page on your phone"></div>
+        </div>
+        <p class="mono qr-caption">POINT YOUR CAMERA HERE</p>
+      </div>
     </div>
-    <h2 class="links-heading">Links sent to this screen</h2>
+
+    <h2 class="section-title mono">SENT TO THIS SCREEN</h2>
     <ul id="links" class="links"></ul>
-    <p id="no-links" class="meta">Nothing yet. Links disappear when the session ends.</p>
+    <p id="no-links" class="empty mono">NOTHING YET — LINKS APPEAR HERE AND DISAPPEAR WHEN OPENED.</p>
+
+    <footer class="statusbar">
+      <span class="mono status"><span class="dot" id="presence-dot" aria-hidden="true"></span><span id="presence">WAITING FOR A PHONE</span></span>
+      <span class="mono status-note">NO HISTORY SAVED</span>
+      <span class="actions">
+        <button id="new-session" type="button" class="btn outline mono">NEW SESSION +</button>
+        <button id="end-session" type="button" class="btn outline red-text mono">END + ERASE</button>
+      </span>
+    </footer>
   </section>
 
-  <!-- Sender mode: shown on the phone (URL has ?s=<session>) -->
+  <!-- Sender: phone (URL has ?s=<session>) -->
   <section id="sender" hidden>
-    <div class="panel">
-      <h2>Send a link to the screen</h2>
-      <p class="meta">Session <code id="sender-session-code"></code> — check it matches the code on the screen.</p>
-      <label for="url">Link</label>
-      <input id="url" type="url" inputmode="url" autocomplete="off"
-             placeholder="Paste a link, e.g. youtube.com/watch?v=…">
-      <button id="send" type="button" class="primary">Send to screen</button>
-      <p id="send-status" role="status"></p>
-      <p class="meta">Only this screen can see what you send. The session expires on its own.</p>
-    </div>
-  </section>
+    <header class="topbar">
+      <span class="wordmark">ShareMe<span class="square" aria-hidden="true"></span></span>
+      <span class="session mono red" id="sender-session-code"></span>
+    </header>
 
-  <p id="fatal" class="error" role="alert" hidden></p>
+    <p class="mono status sender-status"><span class="dot live" aria-hidden="true"></span>CONNECTED TO SESSION <span id="sender-session-code-2"></span></p>
+    <h1 class="sender-headline">SEND A<br><span class="red">LINK.</span></h1>
+    <p class="sender-copy">Check the session code matches the one on the screen.
+      Only that screen can see what you send.</p>
+
+    <label class="mono" for="url">LINK</label>
+    <div class="input-row">
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off"
+             placeholder="Paste a link…">
+      <button id="paste" type="button" class="btn outline mono">PASTE</button>
+    </div>
+    <button id="send" type="button" class="btn primary mono">SEND TO SCREEN</button>
+    <p id="send-status" role="status"></p>
+
+    <div class="route sender-route" aria-hidden="true">
+      <span class="device">
+        <svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="34" height="66" rx="6"/><path d="M16 9h8M16 63h8"/>
+        </svg>
+        <span class="mono">YOUR PHONE</span>
+      </span>
+      <svg class="route-line" viewBox="0 0 420 120" fill="none" aria-hidden="true">
+        <path d="M6 96 C 140 4, 290 10, 398 78" stroke="#E03A1E" stroke-width="3"
+              stroke-linecap="round" stroke-dasharray="0.1 11"/>
+        <path d="M380 62l22 14-24 4z" fill="#E03A1E"/>
+      </svg>
+      <span class="device">
+        <svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="90" height="54"/><path d="M34 66h28M48 57v9"/>
+        </svg>
+        <span class="mono">THE SCREEN</span>
+      </span>
+    </div>
+
+    <footer class="statusbar">
+      <span class="mono status-note">NO ACCOUNT. NO HISTORY. EXPIRES ON ITS OWN.</span>
+      <span class="square" aria-hidden="true"></span>
+    </footer>
+  </section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

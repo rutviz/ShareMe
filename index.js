@@ -108,15 +108,25 @@ function startReceiver() {
     if (!url) return; // never render anything that is not a plain web link
     document.getElementById("no-links").hidden = true;
     const li = document.createElement("li");
+    const domain = new URL(url).hostname.replace(/^www\./, "");
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.textContent = domain.charAt(0).toUpperCase();
     const label = document.createElement("span");
     label.className = "url";
-    label.textContent = url; // textContent, never innerHTML: no script injection
+    const domainEl = document.createElement("div");
+    domainEl.className = "domain";
+    domainEl.textContent = domain; // textContent, never innerHTML: no script injection
+    const fullEl = document.createElement("div");
+    fullEl.className = "full";
+    fullEl.textContent = url;
+    label.append(domainEl, fullEl);
     const open = document.createElement("a");
     open.className = "open";
     open.href = url;
     open.target = "_blank";
     open.rel = "noopener noreferrer";
-    open.textContent = "Open";
+    open.textContent = "OPEN →";
     open.addEventListener("click", () => {
       // One-time by default: opening a link erases it from the session.
       transport.removeLink(key);
@@ -124,9 +134,10 @@ function startReceiver() {
     });
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "Delete";
+    remove.className = "btn outline red-text mono";
+    remove.textContent = "DELETE";
     remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); });
-    li.append(label, open, remove);
+    li.append(avatar, label, open, remove);
     document.getElementById("links").prepend(li);
   }
 
@@ -137,7 +148,8 @@ function startReceiver() {
     expiresAt = Date.now() + SESSION_MS;
     await transport.setMeta({ createdAt: Date.now(), expiresAt });
     document.getElementById("session-code").textContent = shortCode(sessionId);
-    document.getElementById("presence").textContent = "Waiting for a phone…";
+    document.getElementById("presence").textContent = "WAITING FOR A PHONE";
+    document.getElementById("presence-dot").classList.remove("live");
     document.getElementById("links").replaceChildren();
     document.getElementById("no-links").hidden = false;
     const senderUrl = location.origin + location.pathname + "?s=" + sessionId;
@@ -150,7 +162,10 @@ function startReceiver() {
       qrBox.textContent = senderUrl;
     }
     transport.onPresence((count) => {
-      if (count > 0) document.getElementById("presence").textContent = "Phone connected ✓";
+      if (count > 0) {
+        document.getElementById("presence").textContent = "PHONE CONNECTED";
+        document.getElementById("presence-dot").classList.add("live");
+      }
     });
     transport.onLink(renderLink);
     clearInterval(timer);
@@ -163,6 +178,8 @@ function startReceiver() {
     const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
     document.getElementById("countdown").textContent =
       m + ":" + String(s).padStart(2, "0");
+    document.getElementById("progress-bar").style.width =
+      (100 * left / SESSION_MS) + "%";
     if (left === 0) newSession(); // expired QR is useless; mint a fresh one
   }
 
@@ -179,6 +196,7 @@ function startReceiver() {
 async function startSender(sessionId) {
   document.getElementById("sender").hidden = false;
   document.getElementById("sender-session-code").textContent = shortCode(sessionId);
+  document.getElementById("sender-session-code-2").textContent = shortCode(sessionId);
   const transport = makeTransport(sessionId);
   const status = document.getElementById("send-status");
   const meta = await transport.getMeta().catch(() => null);
@@ -188,6 +206,17 @@ async function startSender(sessionId) {
     return;
   }
   transport.announceSender(newSessionId().slice(0, 12));
+  document.getElementById("paste").addEventListener("click", async () => {
+    try {
+      document.getElementById("url").value = await navigator.clipboard.readText();
+      status.textContent = "";
+    } catch {
+      status.textContent = "Clipboard access was blocked — long-press the field to paste.";
+    }
+  });
+  document.getElementById("url").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("send").click();
+  });
   document.getElementById("send").addEventListener("click", async () => {
     const input = document.getElementById("url");
     const url = normalizeUrl(input.value);
@@ -200,6 +229,7 @@ async function startSender(sessionId) {
       await transport.sendLink(url);
       input.value = "";
       status.textContent = "Sent ✓ It should be on the screen now.";
+      status.className = "ok";
     } catch {
       status.textContent = "Couldn't send. Check the session hasn't expired and try again.";
     }
