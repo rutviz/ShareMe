@@ -147,7 +147,8 @@ function startReceiver() {
     open.target = "_blank";
     open.rel = "noopener noreferrer";
     open.textContent = "OPEN →";
-    open.addEventListener("click", () => {
+    open.addEventListener("click", (e) => {
+      if (window.ShareMeAndroid) { e.preventDefault(); ShareMeAndroid.openLink(url); }
       if (value.keep) return; // keep-until-deleted
       transport.removeLink(key);
       li.remove();
@@ -168,6 +169,13 @@ function startReceiver() {
     remove.textContent = "DELETE";
     remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); syncLinkState(); });
     li.append(avatar, label, open, copy, remove);
+    if (window.ShareMeAndroid && localStorage.getItem("shareme-auto-open") !== "off") {
+      const autoHosts = ["youtube.com","youtu.be","netflix.com","primevideo.com","spotify.com"];
+      if (autoHosts.some((h) => domain === h || domain.endsWith("." + h))) {
+        ShareMeAndroid.openLink(url);
+        if (!value.keep) { transport.removeLink(key); li.remove(); syncLinkState(); }
+      }
+    }
     li.classList.add("arrived");
     document.getElementById("links").prepend(li);
   }
