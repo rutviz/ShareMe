@@ -285,3 +285,6 @@ body { overflow: hidden; }
   border: 1.5px solid var(--ink); padding: 12px 14px; background: #fff;
 }
 .sent-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+
+/* hidden must win over flex layouts (sender showed receiver above it) */
+[hidden] { display: none !important; }
