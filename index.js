@@ -354,6 +354,7 @@ async function startSender(sessionId) {
   function addSentLink(key, url) {
     document.getElementById("sent-title").hidden = false;
     const li = document.createElement("li");
+    li.dataset.key = key;
     const label = document.createElement("span");
     label.className = "sent-url";
     label.textContent = url;
@@ -372,6 +373,16 @@ async function startSender(sessionId) {
     li.append(label, del);
     document.getElementById("sent-links").prepend(li);
   }
+  // TV opened/deleted a link -> remove it from this phone's sent list too
+  if (transport.onLinkRemoved) transport.onLinkRemoved((key) => {
+    const li = document.querySelector('#sent-links li[data-key="' + key + '"]');
+    if (!li) return;
+    li.remove();
+    if (!document.getElementById("sent-links").children.length)
+      document.getElementById("sent-title").hidden = true;
+    status.textContent = "Opened on the screen ✓";
+    status.className = "ok";
+  });
   document.getElementById("send-clipboard").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     let url = btn.dataset.url;
