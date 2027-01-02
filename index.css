@@ -336,3 +336,5 @@ body{overflow-x:hidden}
 .sent-links .btn{flex:0 0 auto}
 .links li{min-width:0}
 .links .url{min-width:0;overflow-wrap:anywhere}
+
+.sent-url{white-space:normal;text-overflow:clip}
