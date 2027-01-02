@@ -297,3 +297,9 @@ body { overflow: hidden; }
 .how .tile{width:44px;height:44px;margin-bottom:12px}
 .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
 @media(max-width:820px){.hero-grid{grid-template-columns:1fr}.nav-links{gap:14px}}
+
+/* navbar polish Jan 2 2027 */
+.topbar{align-items:center}
+.nav-links{font-size:.92rem;font-weight:600;align-self:center}
+.nav-links a+a::before{content:"";display:inline-block;width:7px;height:7px;background:var(--red);margin-right:22px;vertical-align:middle}
+.session{font-size:.95rem}
