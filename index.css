@@ -346,3 +346,15 @@ body{overflow-x:hidden}
 .print-hint{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--muted);letter-spacing:.06em}
 #join-qr{margin:16px 0}
 #invite{margin-top:22px;margin-right:10px}
+
+/* mobile navbar fix Jan 2 2027: no wrapping/clipping on phones */
+.nav-links a{white-space:nowrap}
+.wordmark{white-space:nowrap}
+.session{white-space:nowrap}
+@media(max-width:640px){
+  .topbar{flex-wrap:wrap;gap:8px 14px}
+  .wordmark{font-size:1.7rem}
+  .nav-links{order:3;width:100%;gap:16px;font-size:.78rem;justify-content:flex-start}
+  .nav-links a+a::before{margin-right:16px}
+  .session{margin-left:auto;font-size:.8rem}
+}
