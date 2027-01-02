@@ -200,9 +200,12 @@ function startReceiver() {
     document.getElementById("no-links").hidden = has;
   }
 
-  async function newSession() {
-    if (transport) await transport.erase().catch(() => {});
-    sessionId = newSessionId();
+  async function newSession(restore) {
+    if (transport && !restore) await transport.erase().catch(() => {});
+    const saved = localStorage.getItem("shareme-session");
+    sessionId = (restore && mode === "keep" && saved && /^[A-Za-z0-9_-]{16,64}$/.test(saved))
+      ? saved : newSessionId();
+    if (mode === "keep") localStorage.setItem("shareme-session", sessionId);
     transport = makeTransport(sessionId);
     sessionStart = Date.now(); expiresAt = sessionStart + SESSION_MS; phoneConnected = false; graceUntil = 0; remainingAtHold = SESSION_MS;
     await transport.setMeta({ createdAt: Date.now(), expiresAt });
@@ -249,7 +252,7 @@ function startReceiver() {
     const held = mode === "keep" ? phoneConnected
       : phoneConnected || now < graceUntil;
     if (held) expiresAt = now + remainingAtHold;
-    if (mode === "auto" && now - sessionStart >= CAP_MS) { newSession(); return; }
+    if (mode === "auto" && now - sessionStart >= CAP_MS) { newSession(false); return; }
     const left = Math.max(0, expiresAt - now);
     const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
     document.getElementById("countdown").textContent =
@@ -258,7 +261,7 @@ function startReceiver() {
       : m + ":" + String(s).padStart(2, "0");
     document.getElementById("progress-bar").style.width =
       (mode === "keep" ? 100 : 100 * left / SESSION_MS) + "%";
-    if (mode === "auto" && left === 0) newSession();
+    if (mode === "auto" && left === 0) newSession(false);
   }
   function syncMode() {
     document.getElementById("mode-auto").classList.toggle("active", mode === "auto");
@@ -270,6 +273,7 @@ function startReceiver() {
     syncMode();
     const banner = document.getElementById("mode-banner");
     if (mode === "keep") {
+      if (sessionId) localStorage.setItem("shareme-session", sessionId);
       banner.hidden = false;
       clearTimeout(setMode._t);
       setMode._t = setTimeout(() => { banner.hidden = true; }, 3000);
@@ -280,10 +284,11 @@ function startReceiver() {
   document.getElementById("mode-keep").addEventListener("click", () => setMode("keep"));
   syncMode();
 
-  document.getElementById("new-session").addEventListener("click", newSession);
+  document.getElementById("new-session").addEventListener("click", () => newSession(false));
   document.getElementById("end-session").addEventListener("click", async () => {
+    localStorage.removeItem("shareme-session");
     await transport.erase().catch(() => {});
-    newSession();
+    newSession(false);
   });
   const aoBtn = document.getElementById("auto-open");
   function syncAutoOpen() {
@@ -306,8 +311,10 @@ function startReceiver() {
     } catch { btn.textContent = "SHARE SESSION"; return; }
     setTimeout(() => { btn.textContent = "SHARE SESSION"; }, 2500);
   });
-  window.addEventListener("beforeunload", () => { transport.erase().catch(() => {}); });
-  newSession();
+  window.addEventListener("beforeunload", () => {
+    if (mode !== "keep") transport.erase().catch(() => {});
+  });
+  newSession(true);
 }
 
 /* ---------- sender (the phone) ---------- */
