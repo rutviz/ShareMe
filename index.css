@@ -329,3 +329,10 @@ body { overflow: hidden; }
 .keep-label input:checked{background:var(--red);border-color:var(--red)}
 .keep-label input:checked::after{content:"✓";color:#fff;position:absolute;inset:0;display:grid;place-items:center;font-size:14px;line-height:1}
 .sent-url{word-break:break-all}
+
+body{overflow-x:hidden}
+.sent-links li{min-width:0}
+.sent-url{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-all}
+.sent-links .btn{flex:0 0 auto}
+.links li{min-width:0}
+.links .url{min-width:0;overflow-wrap:anywhere}
