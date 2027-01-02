@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="index.css?v=9">
+<link rel="stylesheet" href="index.css?v=10">
 </head>
 <body>
 <main class="wrap">
@@ -22,6 +22,7 @@
       <span class="session mono">SESSION <code id="session-code"></code> / <span id="countdown">10:00</span></span>
     </header>
     <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+    <div class="mode-banner mono" id="mode-banner" hidden>KEEP ALWAYS — ANYONE WITH THIS QR CAN SEND TO THIS SCREEN UNTIL YOU END THE SESSION.</div>
 
     <div class="stage">
       <div class="stage-copy">
@@ -53,7 +54,7 @@
       <span class="mode-toggle mono" role="group" aria-label="Session mode">
         <button id="mode-auto" type="button" class="mode-btn">AUTO EXPIRY</button><button id="mode-keep" type="button" class="mode-btn">KEEP ALWAYS</button>
       </span>
-      <span class="mono mode-warning" id="mode-warning" hidden>ANYONE WITH THIS QR CAN SEND HERE UNTIL YOU END THE SESSION.</span>
+      
       <span class="actions">
         <button id="new-session" type="button" class="btn outline mono">NEW SESSION +</button>
         <button id="end-session" type="button" class="btn outline red-text mono">END + ERASE</button>
@@ -96,6 +97,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="index.js?v=6"></script>
+<script src="index.js?v=7"></script>
 </body>
 </html>
