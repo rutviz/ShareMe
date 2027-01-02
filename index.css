@@ -353,8 +353,8 @@ body{overflow-x:hidden}
 .session{white-space:nowrap}
 @media(max-width:640px){
   .topbar{flex-wrap:wrap;gap:8px 14px}
-  .wordmark{font-size:1.7rem}
+  .wordmark{font-size:1.45rem;order:1}
+  .session{order:2;margin-left:auto;font-size:.68rem;letter-spacing:.04em}
   .nav-links{order:3;width:100%;gap:16px;font-size:.78rem;justify-content:flex-start}
   .nav-links a+a::before{margin-right:16px}
-  .session{margin-left:auto;font-size:.8rem}
 }
