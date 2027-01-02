@@ -232,11 +232,12 @@ function startReceiver() {
     mode = next;
     localStorage.setItem("shareme-mode", mode);
     syncMode();
-    const warn = document.getElementById("mode-warning");
+    const banner = document.getElementById("mode-banner");
     if (mode === "keep") {
-      warn.hidden = false;
-      setTimeout(() => { warn.hidden = true; }, 6000);
-    } else warn.hidden = true;
+      banner.hidden = false;
+      clearTimeout(setMode._t);
+      setMode._t = setTimeout(() => { banner.hidden = true; }, 3000);
+    } else banner.hidden = true;
     tick();
   }
   document.getElementById("mode-auto").addEventListener("click", () => setMode("auto"));

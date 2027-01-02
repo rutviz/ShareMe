@@ -311,3 +311,5 @@ body { overflow: hidden; }
 .mode-btn.active{background:var(--red);color:#fff;font-weight:600}
 .mode-warning{color:var(--red);font-size:.72rem;letter-spacing:.06em}
 #erase-all{margin-top:22px}
+
+.mode-banner{background:var(--red);color:#fff;padding:12px 18px;letter-spacing:.06em;font-size:.85rem;text-align:center}
