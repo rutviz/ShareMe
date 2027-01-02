@@ -313,3 +313,10 @@ body { overflow: hidden; }
 #erase-all{margin-top:22px}
 
 .mode-banner{background:var(--red);color:#fff;padding:12px 18px;letter-spacing:.06em;font-size:.85rem;text-align:center}
+
+.keep-label{display:flex;gap:10px;align-items:center;margin-top:16px;font-size:.82rem;letter-spacing:.06em;cursor:pointer}
+.keep-label input{width:20px;height:20px;accent-color:var(--red)}
+#send-clipboard{margin-bottom:12px}
+.links li.arrived{animation:arrive 1.2s ease-out}
+@keyframes arrive{0%{box-shadow:0 0 0 6px var(--red)}100%{box-shadow:0 0 0 0 transparent}}
+.avatar img{width:28px;height:28px}

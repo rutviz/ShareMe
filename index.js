@@ -73,7 +73,7 @@ function makeTransport(sessionId) {
         setInterval(() => p.set(Date.now()).catch(() => {}), 20000);
       },
       onPresence: (cb) => ref.child("presence").on("value", (s) => cb(s.numChildren())),
-      sendLink: async (url) => (await ref.child("links").push({ url, createdAt: Date.now() })).key,
+      sendLink: async (url, keep) => (await ref.child("links").push({ url, createdAt: Date.now(), keep: !!keep })).key,
       onLink: (cb) => ref.child("links").on("child_added", (s) => cb(s.key, s.val())),
       onLinkRemoved: (cb) => ref.child("links").on("child_removed", (s) => cb(s.key)),
       removeLink: (key) => ref.child("links/" + key).remove(),
@@ -92,10 +92,10 @@ function makeTransport(sessionId) {
     onPresence: (cb) => channel.addEventListener("message", (e) => {
       if (e.data.type === "presence") cb(1);
     }),
-    sendLink: async (url) => {
+    sendLink: async (url, keep) => {
       const key = newSessionId().slice(0, 12);
       const d = read(); d.links = d.links || {};
-      d.links[key] = { url, createdAt: Date.now() }; write(d);
+      d.links[key] = { url, createdAt: Date.now(), keep: !!keep }; write(d);
       channel.postMessage({ type: "link", key, value: d.links[key] });
       return key;
     },
@@ -127,7 +127,11 @@ function startReceiver() {
     const domain = new URL(url).hostname.replace(/^www\./, "");
     const avatar = document.createElement("span");
     avatar.className = "avatar";
-    avatar.textContent = domain.charAt(0).toUpperCase();
+    const fav = document.createElement("img");
+    fav.src = "https://www.google.com/s2/favicons?domain=" + domain + "&sz=64";
+    fav.alt = "";
+    fav.onerror = () => { avatar.textContent = domain.charAt(0).toUpperCase(); };
+    avatar.append(fav);
     const label = document.createElement("span");
     label.className = "url";
     const domainEl = document.createElement("div");
@@ -144,17 +148,27 @@ function startReceiver() {
     open.rel = "noopener noreferrer";
     open.textContent = "OPEN →";
     open.addEventListener("click", () => {
-      // One-time by default: opening a link erases it from the session.
+      if (value.keep) return; // keep-until-deleted
       transport.removeLink(key);
       li.remove();
       syncLinkState();
+    });
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "btn outline mono";
+    copy.textContent = "COPY";
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(url); copy.textContent = "COPIED ✓"; }
+      catch { copy.textContent = "COPY FAILED"; }
+      setTimeout(() => { copy.textContent = "COPY"; }, 2000);
     });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "btn outline red-text mono";
     remove.textContent = "DELETE";
     remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); syncLinkState(); });
-    li.append(avatar, label, open, remove);
+    li.append(avatar, label, open, copy, remove);
+    li.classList.add("arrived");
     document.getElementById("links").prepend(li);
   }
 
@@ -306,6 +320,30 @@ async function startSender(sessionId) {
     li.append(label, del);
     document.getElementById("sent-links").prepend(li);
   }
+  async function checkClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      const url = normalizeUrl(text);
+      const btn = document.getElementById("send-clipboard");
+      if (url) { btn.hidden = false; btn.dataset.url = url;
+        btn.textContent = "SEND CLIPBOARD LINK → " + new URL(url).hostname.replace(/^www\./, ""); }
+      else btn.hidden = true;
+    } catch { /* permission denied: PASTE button remains */ }
+  }
+  checkClipboard();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkClipboard(); });
+  window.addEventListener("focus", checkClipboard);
+  document.getElementById("send-clipboard").addEventListener("click", async (e) => {
+    const url = e.currentTarget.dataset.url;
+    if (!url) return;
+    try {
+      const key = await transport.sendLink(url, document.getElementById("keep-link").checked);
+      addSentLink(key, url);
+      status.textContent = "Sent ✓ It should be on the screen now.";
+      status.className = "ok";
+      e.currentTarget.hidden = true;
+    } catch { status.textContent = "Couldn't send. Try again."; }
+  });
   document.getElementById("send").addEventListener("click", async () => {
     const input = document.getElementById("url");
     const url = normalizeUrl(input.value);
@@ -315,7 +353,7 @@ async function startSender(sessionId) {
     }
     status.textContent = "Sending…";
     try {
-      const key = await transport.sendLink(url);
+      const key = await transport.sendLink(url, document.getElementById("keep-link").checked);
       addSentLink(key, url);
       input.value = "";
       status.textContent = "Sent ✓ It should be on the screen now.";
