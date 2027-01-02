@@ -276,3 +276,12 @@ body { overflow: hidden; }
 
 /* remove halftone corner: it sat behind step 01 on TV */
 #receiver .stage::before { display: none; }
+
+/* sender: minimal, sent links with delete */
+.sent-title { margin: 28px 0 10px; font-size: 0.8rem; letter-spacing: 0.18em; color: var(--red); }
+.sent-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.sent-links li {
+  display: flex; align-items: center; gap: 12px;
+  border: 1.5px solid var(--ink); padding: 12px 14px; background: #fff;
+}
+.sent-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
