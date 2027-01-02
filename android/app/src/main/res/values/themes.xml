@@ -1,0 +1,2 @@
+<resources><style name="Theme.ShareMe" parent="android:Theme.NoTitleBar.Fullscreen">
+<item name="android:windowBackground">#FAF7F0</item></style></resources>
