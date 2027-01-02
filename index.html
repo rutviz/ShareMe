@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="index.css?v=8">
+<link rel="stylesheet" href="index.css?v=9">
 </head>
 <body>
 <main class="wrap">
@@ -28,46 +28,8 @@
         <h1>SCAN.<br>PASTE.<br><span class="red">WATCH.</span></h1>
         <p class="mono claim">NO APP — NO ACCOUNT — NO CABLE.</p>
 
-        <ol class="steps">
-          <li>
-            <span class="tile" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
-                <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 12h18"/>
-              </svg>
-            </span>
-            <span class="step-text"><span class="mono num">01 —</span> SCAN THE CODE<br>WITH YOUR PHONE</span>
-          </li>
-          <li>
-            <span class="tile" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
-                <rect x="6" y="4" width="12" height="17"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h6"/>
-              </svg>
-            </span>
-            <span class="step-text"><span class="mono num">02 —</span> PASTE<br>ANY LINK</span>
-          </li>
-          <li>
-            <span class="tile" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>
-            </span>
-            <span class="step-text"><span class="mono num">03 —</span> IT APPEARS ON<br>THIS SCREEN ONLY</span>
-          </li>
-        </ol>
+        <p class="mono privacy-line">LINKS APPEAR ONLY ON THIS SCREEN · NOTHING IS SAVED</p>
 
-        <div class="route" aria-hidden="true">
-          <span class="device">
-            <svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="34" height="66" rx="6"/>
-              <path d="M16 9h8M16 63h8"/>
-              <path d="M14 42a6 6 0 0 0 8.5.5l4-4a6 6 0 1 0-8.5-8.5l-2 2M26 30a6 6 0 0 0-8.5-.5l-4 4a6 6 0 1 0 8.5 8.5l2-2" stroke="#E03A1E"/>
-            </svg>
-            <span class="mono">PHONE</span>
-          </span>
-          <svg class="route-line" viewBox="0 0 420 120" fill="none" aria-hidden="true">
-            <path d="M6 104 C 130 10, 290 6, 398 44" stroke="#E03A1E" stroke-width="3"
-                  stroke-linecap="round" stroke-dasharray="0.1 11"/>
-            <path d="M382 30l20 12-22 6z" fill="#E03A1E"/>
-          </svg>
-        </div>
       </div>
 
       <div class="qr-col">
@@ -88,7 +50,10 @@
 
     <footer class="statusbar">
       <span class="mono status"><span class="dot" id="presence-dot" aria-hidden="true"></span><span id="presence">WAITING FOR A PHONE</span></span>
-      <span class="mono status-note">NO HISTORY SAVED · <a href="use-cases.html" style="color:var(--red)">WHERE CAN I USE THIS?</a> · BY <a href="https://rutviz.github.io/" style="color:inherit">RUTVIZ VYAS</a></span>
+      <span class="mode-toggle mono" role="group" aria-label="Session mode">
+        <button id="mode-auto" type="button" class="mode-btn">AUTO EXPIRY</button><button id="mode-keep" type="button" class="mode-btn">KEEP ALWAYS</button>
+      </span>
+      <span class="mono mode-warning" id="mode-warning" hidden>ANYONE WITH THIS QR CAN SEND HERE UNTIL YOU END THE SESSION.</span>
       <span class="actions">
         <button id="new-session" type="button" class="btn outline mono">NEW SESSION +</button>
         <button id="end-session" type="button" class="btn outline red-text mono">END + ERASE</button>
@@ -118,6 +83,7 @@
     <p id="send-status" role="status"></p>
     <h2 class="mono sent-title" id="sent-title" hidden>SENT TO SCREEN</h2>
     <ul id="sent-links" class="sent-links"></ul>
+    <button id="erase-all" type="button" class="btn outline red-text mono">ERASE EVERYTHING + END SESSION</button>
 
 
     <footer class="statusbar">
@@ -130,6 +96,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="index.js?v=5"></script>
+<script src="index.js?v=6"></script>
 </body>
 </html>

@@ -28,6 +28,8 @@ const FIREBASE_CONFIG = {
 };
 
 const SESSION_MS = 10 * 60 * 1000;
+const GRACE_MS = 2 * 60 * 1000;
+const CAP_MS = 2 * 60 * 60 * 1000;
 const MAX_URL_LENGTH = 2048;
 
 function newSessionId() {
@@ -64,7 +66,12 @@ function makeTransport(sessionId) {
     return {
       setMeta: (meta) => ref.child("meta").set(meta),
       getMeta: () => ref.child("meta").once("value").then((s) => s.val()),
-      announceSender: (id) => ref.child("presence/" + id).set(Date.now()),
+      announceSender: (id) => {
+        const p = ref.child("presence/" + id);
+        p.onDisconnect().remove();
+        p.set(Date.now());
+        setInterval(() => p.set(Date.now()).catch(() => {}), 20000);
+      },
       onPresence: (cb) => ref.child("presence").on("value", (s) => cb(s.numChildren())),
       sendLink: async (url) => (await ref.child("links").push({ url, createdAt: Date.now() })).key,
       onLink: (cb) => ref.child("links").on("child_added", (s) => cb(s.key, s.val())),
@@ -106,7 +113,9 @@ function makeTransport(sessionId) {
 /* ---------- receiver (the screen) ---------- */
 function startReceiver() {
   document.getElementById("receiver").hidden = false;
-  let sessionId, transport, expiresAt, timer;
+  let sessionId, transport, expiresAt, timer, sessionStart;
+  let mode = localStorage.getItem("shareme-mode") || "auto";
+  let phoneConnected = false, graceUntil = 0, remainingAtHold = SESSION_MS;
 
   function renderLink(key, value) {
     const url = value && normalizeUrl(value.url);
@@ -159,7 +168,7 @@ function startReceiver() {
     if (transport) await transport.erase().catch(() => {});
     sessionId = newSessionId();
     transport = makeTransport(sessionId);
-    expiresAt = Date.now() + SESSION_MS;
+    sessionStart = Date.now(); expiresAt = sessionStart + SESSION_MS; phoneConnected = false; graceUntil = 0; remainingAtHold = SESSION_MS;
     await transport.setMeta({ createdAt: Date.now(), expiresAt });
     document.getElementById("session-code").textContent = shortCode(sessionId);
     document.getElementById("presence").textContent = "WAITING FOR A PHONE";
@@ -177,11 +186,17 @@ function startReceiver() {
       qrBox.textContent = senderUrl;
     }
     transport.onPresence((count) => {
-      if (count > 0) {
-        document.getElementById("presence").textContent = "PHONE CONNECTED";
-        document.getElementById("presence-dot").classList.add("live");
-        document.getElementById("receiver").classList.add("connected");
+      const was = phoneConnected;
+      phoneConnected = count > 0;
+      if (phoneConnected && !was) {
+        remainingAtHold = Math.max(0, expiresAt - Date.now());
+        graceUntil = 0;
       }
+      if (!phoneConnected && was) graceUntil = Date.now() + GRACE_MS;
+      document.getElementById("presence").textContent =
+        phoneConnected ? "PHONE CONNECTED" : "WAITING FOR A PHONE";
+      document.getElementById("presence-dot").classList.toggle("live", phoneConnected);
+      document.getElementById("receiver").classList.toggle("connected", phoneConnected);
     });
     transport.onLink(renderLink);
     if (transport.onLinkRemoved) transport.onLinkRemoved((key) => {
@@ -194,14 +209,39 @@ function startReceiver() {
   }
 
   function tick() {
-    const left = Math.max(0, expiresAt - Date.now());
+    const now = Date.now();
+    const held = mode === "keep" ? phoneConnected
+      : phoneConnected || now < graceUntil;
+    if (held) expiresAt = now + remainingAtHold;
+    if (mode === "auto" && now - sessionStart >= CAP_MS) { newSession(); return; }
+    const left = Math.max(0, expiresAt - now);
     const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
     document.getElementById("countdown").textContent =
-      m + ":" + String(s).padStart(2, "0");
+      mode === "keep" ? (phoneConnected ? "HELD" : "KEEP ALWAYS")
+      : held ? m + ":" + String(s).padStart(2, "0") + " HELD"
+      : m + ":" + String(s).padStart(2, "0");
     document.getElementById("progress-bar").style.width =
-      (100 * left / SESSION_MS) + "%";
-    if (left === 0) newSession(); // expired QR is useless; mint a fresh one
+      (mode === "keep" ? 100 : 100 * left / SESSION_MS) + "%";
+    if (mode === "auto" && left === 0) newSession();
   }
+  function syncMode() {
+    document.getElementById("mode-auto").classList.toggle("active", mode === "auto");
+    document.getElementById("mode-keep").classList.toggle("active", mode === "keep");
+  }
+  function setMode(next) {
+    mode = next;
+    localStorage.setItem("shareme-mode", mode);
+    syncMode();
+    const warn = document.getElementById("mode-warning");
+    if (mode === "keep") {
+      warn.hidden = false;
+      setTimeout(() => { warn.hidden = true; }, 6000);
+    } else warn.hidden = true;
+    tick();
+  }
+  document.getElementById("mode-auto").addEventListener("click", () => setMode("auto"));
+  document.getElementById("mode-keep").addEventListener("click", () => setMode("keep"));
+  syncMode();
 
   document.getElementById("new-session").addEventListener("click", newSession);
   document.getElementById("end-session").addEventListener("click", async () => {
@@ -220,12 +260,19 @@ async function startSender(sessionId) {
   const transport = makeTransport(sessionId);
   const status = document.getElementById("send-status");
   const meta = await transport.getMeta().catch(() => null);
-  if (meta && meta.expiresAt < Date.now()) {
+  if (meta && meta.createdAt && Date.now() - meta.createdAt > CAP_MS && meta.expiresAt < Date.now()) {
     status.textContent = "This session has expired. Scan the fresh QR code on the screen.";
     document.getElementById("send").disabled = true;
     return;
   }
   transport.announceSender(newSessionId().slice(0, 12));
+  document.getElementById("erase-all").addEventListener("click", async () => {
+    await transport.erase().catch(() => {});
+    document.getElementById("sent-links").replaceChildren();
+    document.getElementById("sent-title").hidden = true;
+    status.textContent = "Everything erased. Session ended — scan a fresh QR to start again.";
+    document.getElementById("send").disabled = true;
+  });
   document.getElementById("paste").addEventListener("click", async () => {
     try {
       document.getElementById("url").value = await navigator.clipboard.readText();
