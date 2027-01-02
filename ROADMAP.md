@@ -33,12 +33,11 @@ ShareMe is built for everyone, not one user. It must work for a stranger in
 - Live at https://rutviz.github.io/shareme/ (repo: rutviz/shareme, public,
   master protected). TV pairing verified on a real TCL TV.
 
-### Known open item
+### Security status
 
-- **Firebase rules**: `database.rules.json` must be pasted into the Firebase
-  console (project `linkshare-513e7`, Realtime Database → Rules). Until then
-  the database is not fully locked to per-session access. This is a launch
-  blocker for public promotion.
+- **Firebase rules deployed Jan 2, 2027** (project `linkshare-513e7`).
+  Verified: listing all sessions and reading the old `users/` list both
+  return Permission denied. Access is per-session only.
 
 ## Use cases
 
@@ -161,7 +160,7 @@ people own and reuse daily, so it deserves a home-screen presence:
 
 ### Tier 4 — Product / public launch
 
-- [ ] **Firebase rules pasted + rate limits** (launch blocker; see above).
+- [x] **Firebase rules pasted** (Jan 2, 2027, verified). Rate limits still to add.
 - [ ] **Own domain** (sayable out loud to guests) + landing page explaining
       use cases with the receiver one click away.
 - [ ] **PWA + share target**: installable, appears in Android/iOS share
