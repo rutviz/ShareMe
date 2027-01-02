@@ -273,3 +273,6 @@ body { overflow: hidden; }
 #receiver:not(.has-links) .empty,
 #receiver:not(.has-links) .links { display: none; }
 #receiver .statusbar { background: var(--paper); position: relative; z-index: 2; }
+
+/* remove halftone corner: it sat behind step 01 on TV */
+#receiver .stage::before { display: none; }
