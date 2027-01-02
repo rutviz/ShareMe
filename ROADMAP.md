@@ -141,6 +141,24 @@ network, ephemeral by design.** Privacy is the brand.
 - [ ] **Reverse bridge**: screen → phone.
 - [ ] **Multi-sender queue**: several phones, one screen, ordered playlist.
 
+### Android TV app (lightweight receiver)
+
+A thin Android TV app wrapping the receiver — the TV is the one screen
+people own and reuse daily, so it deserves a home-screen presence:
+
+- **One-tap launch** from the TV home screen; no browser, no typing the URL.
+- **Keep-awake + fullscreen**: no screensaver mid-session, no browser chrome.
+- **D-pad friendly**: focus states for OPEN/DELETE with the remote.
+- **Native intents**: a YouTube link opens in the YouTube app, not a web
+  player — the single biggest quality jump for the watch use case.
+- **Auto-open** becomes safe here: it is *your* TV, opt-in per device.
+- Distribution: sideloadable APK first (free, instant), Play Store later
+  ($25 one-time developer fee, review, TV form-factor requirements).
+- Implementation: WebView/TWA shell around the same receiver page first;
+  native only where intents/focus demand it. One codebase stays the rule.
+- Phone companion app is lower priority: the sender already works via QR +
+  browser; a share-sheet target (Tier 4 PWA) covers most of the value.
+
 ### Tier 4 — Product / public launch
 
 - [ ] **Firebase rules pasted + rate limits** (launch blocker; see above).
@@ -179,5 +197,6 @@ network, ephemeral by design.** Privacy is the brand.
   would unpublish Pages on the free plan).
 - Jan 1, 2027: receiver must fit one screen, no scroll; link becomes the
   main thing; sender minimal with phone-side delete.
+- Jan 2, 2027: lightweight Android TV receiver app added to roadmap (WebView shell, native intents for YouTube, sideload first).
 - Jan 2, 2027: confirmed as a product for everyone; use cases include
   video-to-TV and Drive-docs-to-unknown-laptop printing. Roadmap written.
