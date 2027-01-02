@@ -168,20 +168,34 @@ function startReceiver() {
     remove.className = "btn outline red-text mono";
     remove.textContent = "DELETE";
     remove.addEventListener("click", () => { transport.removeLink(key); li.remove(); syncLinkState(); });
-    li.append(avatar, label, open, copy, remove);
-    if (window.ShareMeAndroid && localStorage.getItem("shareme-auto-open") !== "off") {
+    const qnum = document.createElement("span"); qnum.className = "queue-num";
+    if (/drive\.google|docs\.google|\.pdf($|\?)/i.test(url)) {
+      const hint = document.createElement("div"); hint.className = "print-hint";
+      hint.textContent = "PRINT: OPEN, THEN CTRL+P / \u2318P"; label.append(hint);
+    }
+    li.append(qnum, avatar, label, open, copy, remove);
+    if ((window.ShareMeAndroid && localStorage.getItem("shareme-auto-open") !== "off")
+        || localStorage.getItem("shareme-auto-open") === "on") {
       const autoHosts = ["youtube.com","youtu.be","netflix.com","primevideo.com","spotify.com"];
       if (autoHosts.some((h) => domain === h || domain.endsWith("." + h))) {
-        ShareMeAndroid.openLink(url);
+        if (window.ShareMeAndroid) ShareMeAndroid.openLink(url);
+        else window.open(url, "_blank", "noopener");
         if (!value.keep) { transport.removeLink(key); li.remove(); syncLinkState(); }
       }
     }
     li.classList.add("arrived");
-    document.getElementById("links").prepend(li);
+    syncLinkState();
+    document.getElementById("links").append(li);
   }
 
   function syncLinkState() {
-    const has = document.getElementById("links").children.length > 0;
+    const items = [...document.getElementById("links").children];
+    items.forEach((li, i) => {
+      li.classList.toggle("up-next", i === 0);
+      const num = li.querySelector(".queue-num");
+      if (num) num.textContent = String(i + 1).padStart(2, "0") + (i === 0 ? " UP NEXT" : "");
+    });
+    const has = items.length > 0;
     document.getElementById("receiver").classList.toggle("has-links", has);
     document.getElementById("no-links").hidden = has;
   }
@@ -271,6 +285,27 @@ function startReceiver() {
     await transport.erase().catch(() => {});
     newSession();
   });
+  const aoBtn = document.getElementById("auto-open");
+  function syncAutoOpen() {
+    const on = localStorage.getItem("shareme-auto-open") === "on"
+      || (window.ShareMeAndroid && localStorage.getItem("shareme-auto-open") !== "off");
+    aoBtn.textContent = "AUTO-OPEN: " + (on ? "ON" : "OFF");
+  }
+  aoBtn.addEventListener("click", () => {
+    const on = aoBtn.textContent.endsWith("ON");
+    localStorage.setItem("shareme-auto-open", on ? "off" : "on");
+    syncAutoOpen();
+  });
+  syncAutoOpen();
+  document.getElementById("share-session").addEventListener("click", async (e) => {
+    const link = location.origin + location.pathname + "?s=" + sessionId;
+    const btn = e.currentTarget;
+    try {
+      if (navigator.share) await navigator.share({ title: "ShareMe", text: "Send a link to my screen:", url: link });
+      else { await navigator.clipboard.writeText(link); btn.textContent = "LINK COPIED ✓"; }
+    } catch { btn.textContent = "SHARE SESSION"; return; }
+    setTimeout(() => { btn.textContent = "SHARE SESSION"; }, 2500);
+  });
   window.addEventListener("beforeunload", () => { transport.erase().catch(() => {}); });
   newSession();
 }
@@ -289,6 +324,15 @@ async function startSender(sessionId) {
     return;
   }
   transport.announceSender(newSessionId().slice(0, 12));
+  document.getElementById("invite").addEventListener("click", async () => {
+    const box = document.getElementById("join-qr");
+    if (box.hidden) {
+      box.hidden = false; box.replaceChildren();
+      if (typeof QRCode !== "undefined")
+        new QRCode(box, { text: location.href, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+    } else box.hidden = true;
+    try { if (navigator.share) await navigator.share({ title: "ShareMe", text: "Send a link to the screen:", url: location.href }); } catch {}
+  });
   document.getElementById("erase-all").addEventListener("click", async () => {
     await transport.erase().catch(() => {});
     document.getElementById("sent-links").replaceChildren();
