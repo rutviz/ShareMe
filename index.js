@@ -332,7 +332,7 @@ async function startSender(sessionId) {
       status.textContent = "Sent ✓ It should be on the screen now.";
       status.className = "ok";
       delete e.currentTarget.dataset.url;
-    } catch { status.textContent = "Couldn't send. Try again."; }
+    } catch (err) { status.textContent = "Couldn't send (" + (err && err.code || err && err.message || "error") + "). Try again."; }
   });
   document.getElementById("send").addEventListener("click", async () => {
     const input = document.getElementById("url");
