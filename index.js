@@ -320,28 +320,18 @@ async function startSender(sessionId) {
     li.append(label, del);
     document.getElementById("sent-links").prepend(li);
   }
-  async function checkClipboard() {
-    try {
-      const text = await navigator.clipboard.readText();
-      const url = normalizeUrl(text);
-      const btn = document.getElementById("send-clipboard");
-      if (url) { btn.hidden = false; btn.dataset.url = url;
-        btn.textContent = "SEND CLIPBOARD LINK → " + new URL(url).hostname.replace(/^www\./, ""); }
-      else btn.hidden = true;
-    } catch { /* permission denied: PASTE button remains */ }
-  }
-  checkClipboard();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkClipboard(); });
-  window.addEventListener("focus", checkClipboard);
   document.getElementById("send-clipboard").addEventListener("click", async (e) => {
-    const url = e.currentTarget.dataset.url;
-    if (!url) return;
+    let url = e.currentTarget.dataset.url;
+    if (!url) {
+      try { url = normalizeUrl(await navigator.clipboard.readText()); } catch { url = null; }
+      if (!url) { status.textContent = "No link in clipboard — copy a link first, or paste below."; return; }
+    }
     try {
       const key = await transport.sendLink(url, document.getElementById("keep-link").checked);
       addSentLink(key, url);
       status.textContent = "Sent ✓ It should be on the screen now.";
       status.className = "ok";
-      e.currentTarget.hidden = true;
+      delete e.currentTarget.dataset.url;
     } catch { status.textContent = "Couldn't send. Try again."; }
   });
   document.getElementById("send").addEventListener("click", async () => {

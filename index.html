@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="index.css?v=11">
+<link rel="stylesheet" href="index.css?v=12">
 </head>
 <body>
 <main class="wrap">
@@ -80,9 +80,9 @@
              placeholder="Paste a link…">
       <button id="paste" type="button" class="btn outline mono">PASTE</button>
     </div>
-    <button id="send-clipboard" type="button" class="btn primary mono" hidden>SEND CLIPBOARD LINK →</button>
+    <button id="send-clipboard" type="button" class="btn primary mono">SEND CLIPBOARD LINK →</button>
     <button id="send" type="button" class="btn primary mono">SEND TO SCREEN</button>
-    <label class="mono keep-label"><input type="checkbox" id="keep-link"> KEEP ON SCREEN UNTIL I DELETE IT</label>
+    <label class="mono keep-label"><input type="checkbox" id="keep-link"> KEEP UNTIL I DELETE IT</label>
     <p id="send-status" role="status"></p>
     <h2 class="mono sent-title" id="sent-title" hidden>SENT TO SCREEN</h2>
     <ul id="sent-links" class="sent-links"></ul>
@@ -99,6 +99,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="index.js?v=8"></script>
+<script src="index.js?v=9"></script>
 </body>
 </html>
