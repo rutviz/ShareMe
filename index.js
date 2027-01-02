@@ -184,8 +184,8 @@ function startReceiver() {
       }
     }
     li.classList.add("arrived");
-    syncLinkState();
     document.getElementById("links").append(li);
+    syncLinkState();
   }
 
   function syncLinkState() {
