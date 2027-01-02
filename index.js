@@ -321,7 +321,8 @@ async function startSender(sessionId) {
     document.getElementById("sent-links").prepend(li);
   }
   document.getElementById("send-clipboard").addEventListener("click", async (e) => {
-    let url = e.currentTarget.dataset.url;
+    const btn = e.currentTarget;
+    let url = btn.dataset.url;
     if (!url) {
       try { url = normalizeUrl(await navigator.clipboard.readText()); } catch { url = null; }
       if (!url) { status.textContent = "No link in clipboard — copy a link first, or paste below."; return; }
@@ -331,7 +332,7 @@ async function startSender(sessionId) {
       addSentLink(key, url);
       status.textContent = "Sent ✓ It should be on the screen now.";
       status.className = "ok";
-      delete e.currentTarget.dataset.url;
+      delete btn.dataset.url;
     } catch (err) { status.textContent = "Couldn't send (" + (err && err.code || err && err.message || "error") + "). Try again."; }
   });
   document.getElementById("send").addEventListener("click", async () => {
