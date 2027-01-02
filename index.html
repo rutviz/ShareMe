@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="index.css?v=3">
+<link rel="stylesheet" href="index.css?v=4">
 </head>
 <body>
 <main class="wrap">
@@ -116,26 +116,9 @@
     </div>
     <button id="send" type="button" class="btn primary mono">SEND TO SCREEN</button>
     <p id="send-status" role="status"></p>
+    <h2 class="mono sent-title" id="sent-title" hidden>SENT TO SCREEN</h2>
+    <ul id="sent-links" class="sent-links"></ul>
 
-    <div class="route sender-route" aria-hidden="true">
-      <span class="device">
-        <svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="34" height="66" rx="6"/><path d="M16 9h8M16 63h8"/>
-        </svg>
-        <span class="mono">YOUR PHONE</span>
-      </span>
-      <svg class="route-line" viewBox="0 0 420 120" fill="none" aria-hidden="true">
-        <path d="M6 96 C 140 4, 290 10, 398 78" stroke="#E03A1E" stroke-width="3"
-              stroke-linecap="round" stroke-dasharray="0.1 11"/>
-        <path d="M380 62l22 14-24 4z" fill="#E03A1E"/>
-      </svg>
-      <span class="device">
-        <svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="90" height="54"/><path d="M34 66h28M48 57v9"/>
-        </svg>
-        <span class="mono">THE SCREEN</span>
-      </span>
-    </div>
 
     <footer class="statusbar">
       <span class="mono status-note">NO ACCOUNT. NO HISTORY. EXPIRES ON ITS OWN.</span>
@@ -147,6 +130,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="index.js?v=3"></script>
+<script src="index.js?v=4"></script>
 </body>
 </html>

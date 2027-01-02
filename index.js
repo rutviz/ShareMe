@@ -66,8 +66,9 @@ function makeTransport(sessionId) {
       getMeta: () => ref.child("meta").once("value").then((s) => s.val()),
       announceSender: (id) => ref.child("presence/" + id).set(Date.now()),
       onPresence: (cb) => ref.child("presence").on("value", (s) => cb(s.numChildren())),
-      sendLink: (url) => ref.child("links").push({ url, createdAt: Date.now() }),
+      sendLink: async (url) => (await ref.child("links").push({ url, createdAt: Date.now() })).key,
       onLink: (cb) => ref.child("links").on("child_added", (s) => cb(s.key, s.val())),
+      onLinkRemoved: (cb) => ref.child("links").on("child_removed", (s) => cb(s.key)),
       removeLink: (key) => ref.child("links/" + key).remove(),
       erase: () => ref.remove(),
     };
@@ -89,11 +90,15 @@ function makeTransport(sessionId) {
       const d = read(); d.links = d.links || {};
       d.links[key] = { url, createdAt: Date.now() }; write(d);
       channel.postMessage({ type: "link", key, value: d.links[key] });
+      return key;
     },
     onLink: (cb) => channel.addEventListener("message", (e) => {
       if (e.data.type === "link") cb(e.data.key, e.data.value);
     }),
-    removeLink: async (key) => { const d = read(); if (d.links) delete d.links[key]; write(d); },
+    onLinkRemoved: (cb) => channel.addEventListener("message", (e) => {
+      if (e.data.type === "link-removed") cb(e.data.key);
+    }),
+    removeLink: async (key) => { const d = read(); if (d.links) delete d.links[key]; write(d); channel.postMessage({ type: "link-removed", key }); },
     erase: async () => localStorage.removeItem(storeKey),
   };
 }
@@ -109,6 +114,7 @@ function startReceiver() {
     document.getElementById("no-links").hidden = true;
     document.getElementById("receiver").classList.add("has-links");
     const li = document.createElement("li");
+    li.dataset.key = key;
     const domain = new URL(url).hostname.replace(/^www\./, "");
     const avatar = document.createElement("span");
     avatar.className = "avatar";
@@ -178,6 +184,10 @@ function startReceiver() {
       }
     });
     transport.onLink(renderLink);
+    if (transport.onLinkRemoved) transport.onLinkRemoved((key) => {
+      const li = document.querySelector('#links li[data-key="' + key + '"]');
+      if (li) { li.remove(); syncLinkState(); }
+    });
     clearInterval(timer);
     timer = setInterval(tick, 500);
     tick();
@@ -227,6 +237,27 @@ async function startSender(sessionId) {
   document.getElementById("url").addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("send").click();
   });
+  function addSentLink(key, url) {
+    document.getElementById("sent-title").hidden = false;
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.className = "sent-url";
+    label.textContent = url;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "btn outline red-text mono";
+    del.textContent = "DELETE";
+    del.addEventListener("click", async () => {
+      await transport.removeLink(key).catch(() => {});
+      li.remove();
+      if (!document.getElementById("sent-links").children.length)
+        document.getElementById("sent-title").hidden = true;
+      status.textContent = "Deleted from the screen.";
+      status.className = "";
+    });
+    li.append(label, del);
+    document.getElementById("sent-links").prepend(li);
+  }
   document.getElementById("send").addEventListener("click", async () => {
     const input = document.getElementById("url");
     const url = normalizeUrl(input.value);
@@ -236,7 +267,8 @@ async function startSender(sessionId) {
     }
     status.textContent = "Sending…";
     try {
-      await transport.sendLink(url);
+      const key = await transport.sendLink(url);
+      addSentLink(key, url);
       input.value = "";
       status.textContent = "Sent ✓ It should be on the screen now.";
       status.className = "ok";
