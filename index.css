@@ -340,3 +340,9 @@ body{overflow-x:hidden}
 .sent-url{white-space:normal;text-overflow:clip}
 
 #send-clipboard{background:var(--ink);color:#FAF7F0;border-color:var(--ink)}
+
+.queue-num{font-family:"IBM Plex Mono",monospace;color:var(--red);font-weight:600}
+.links li.up-next{border:2px solid var(--red)}
+.print-hint{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+#join-qr{margin:16px 0}
+#invite{margin-top:22px;margin-right:10px}

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="index.css?v=15">
+<link rel="stylesheet" href="index.css?v=16">
 </head>
 <body>
 <main class="wrap">
@@ -56,6 +56,8 @@
       </span>
       
       <span class="actions">
+        <button id="auto-open" type="button" class="btn outline mono">AUTO-OPEN: OFF</button>
+        <button id="share-session" type="button" class="btn outline mono">SHARE SESSION</button>
         <button id="new-session" type="button" class="btn outline mono">NEW SESSION +</button>
         <button id="end-session" type="button" class="btn outline red-text mono">END + ERASE</button>
       </span>
@@ -86,6 +88,8 @@
     <p id="send-status" role="status"></p>
     <h2 class="mono sent-title" id="sent-title" hidden>SENT TO SCREEN</h2>
     <ul id="sent-links" class="sent-links"></ul>
+    <button id="invite" type="button" class="btn outline mono">INVITE ANOTHER PHONE</button>
+    <div id="join-qr" hidden></div>
     <button id="erase-all" type="button" class="btn outline red-text mono">ERASE EVERYTHING + END SESSION</button>
 
 
@@ -99,6 +103,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="index.js?v=12"></script>
+<script src="index.js?v=13"></script>
 </body>
 </html>
