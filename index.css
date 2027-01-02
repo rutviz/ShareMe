@@ -338,3 +338,5 @@ body{overflow-x:hidden}
 .links .url{min-width:0;overflow-wrap:anywhere}
 
 .sent-url{white-space:normal;text-overflow:clip}
+
+#send-clipboard{background:var(--ink);color:#FAF7F0;border-color:var(--ink)}
